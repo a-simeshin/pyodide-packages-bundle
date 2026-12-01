@@ -1,0 +1,36 @@
+name: Mirror Pyodide packages
+
+on:
+  schedule:
+    # Daily at 04:30 UTC
+    - cron: "30 4 * * *"
+  workflow_dispatch:
+    inputs:
+      keep_last:
+        description: "How many newest stable Pyodide versions to consider"
+        required: false
+        default: "3"
+      versions:
+        description: "Explicit space-separated versions (overrides keep_last)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mirror
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Mirror packages into Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP_LAST: ${{ github.event.inputs.keep_last || '3' }}
+          VERSIONS: ${{ github.event.inputs.versions || '' }}
+        run: bash scripts/mirror.sh
